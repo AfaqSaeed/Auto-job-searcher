@@ -1,2 +1,0 @@
-[console_scripts]
-job-searcher = job_searcher.cli:main

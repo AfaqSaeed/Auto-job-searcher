@@ -7,7 +7,7 @@ from collections.abc import Iterable
 
 from job_searcher.models import DOMAIN_SYNONYMS, INDUSTRY_SYNONYMS, ROLE_FAMILY_SYNONYMS, SKILL_CATEGORIES
 from job_searcher.schemas import DocumentSection, Education, ProfileDocument, Project, Skill, UserProfile, WorkExperience
-from job_searcher.utils.text import collect_phrase_matches, extract_bullets, most_common_terms, unique_preserve_order
+from job_searcher.utils.text import collect_phrase_matches, extract_bullets, most_common_terms, normalize_text, phrase_count, unique_preserve_order
 
 
 LINK_RE = re.compile(r"https?://\S+")
@@ -183,8 +183,9 @@ def extract_profile(document: ProfileDocument) -> UserProfile:
     links = LINK_RE.findall(raw_text)
     summary_terms = most_common_terms(raw_text, top_n=12)
     summary = headline or " ".join(summary_terms[:10])
+    normalized = normalize_text(raw_text)
     skill_models = [
-        Skill(name=skill, category=_classify_skill(skill), evidence_count=max(1, raw_text.lower().count(skill.lower())))
+        Skill(name=skill, category=_classify_skill(skill), evidence_count=phrase_count(normalized, skill))
         for skill in extracted_skills
     ]
 

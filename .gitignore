@@ -1,1 +1,3 @@
-.cache/v/cache/lastfailed
+.cache/
+.venv/
+*.egg-info/

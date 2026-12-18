@@ -55,11 +55,17 @@ def phrase_in_text(phrase: str, text: str) -> bool:
     return normalize_text(phrase) in normalize_text(text)
 
 
+def phrase_count(normalized_text: str, phrase: str) -> int:
+    """Count whole phrases while keeping C, C++ and C# distinct."""
+    term = re.escape(normalize_text(phrase))
+    return len(re.findall(rf"(?<![\w+#]){term}(?![\w+#])", normalized_text))
+
+
 def collect_phrase_matches(text: str, phrases: list[str]) -> list[str]:
     """Return phrases present in text."""
 
     normalized_text = normalize_text(text)
-    return [phrase for phrase in phrases if normalize_text(phrase) in normalized_text]
+    return [phrase for phrase in phrases if phrase_count(normalized_text, phrase)]
 
 
 def keyword_overlap_score(left: list[str], right: list[str]) -> float:

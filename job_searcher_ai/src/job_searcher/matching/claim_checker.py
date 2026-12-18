@@ -55,7 +55,7 @@ def _check_with_llm(
         supported = bool(payload.get("supported", False))
         safer_wording = _coerce_optional_string(payload.get("safer_wording"))
         if not supported and not safer_wording:
-            safer_wording = _build_safer_wording(claim, selected_evidence)
+            safer_wording = _build_safer_wording(selected_evidence)
         return ClaimAssessment.model_validate(
             {
                 "claim": claim,
@@ -79,7 +79,7 @@ def _heuristic_claim_check(claim: str, evidence: list[EvidenceItem]) -> ClaimAss
             supported=False,
             explanation="No candidate evidence was available to support this claim.",
             evidence=[],
-            safer_wording=_build_safer_wording(claim, []),
+            safer_wording=_build_safer_wording([]),
             confidence=0.70,
         )
 
@@ -103,14 +103,14 @@ def _heuristic_claim_check(claim: str, evidence: list[EvidenceItem]) -> ClaimAss
             f"Related evidence exists, but the claim is not fully supported. "
             f"Missing direct evidence for: {missing_text}."
         )
-        safer_wording = _build_safer_wording(claim, evidence)
+        safer_wording = _build_safer_wording(evidence)
         confidence = min(0.82, max(0.50, best.similarity))
     else:
         explanation = (
             f"No supplied evidence clearly supports the claim "
             f"(best similarity {best.similarity:.2f})."
         )
-        safer_wording = _build_safer_wording(claim, evidence)
+        safer_wording = _build_safer_wording(evidence)
         confidence = 0.72
 
     return ClaimAssessment(
@@ -144,21 +144,10 @@ def _claim_terms(claim: str) -> set[str]:
     return {token for token in tokenise(claim) if len(token) > 2 and token not in ignored}
 
 
-def _build_safer_wording(claim: str, evidence: list[EvidenceItem]) -> str:
-    claim_focus = _claim_focus(claim)
-    if evidence:
-        strongest = evidence[0].text.rstrip(".")
-        return (
-            f"My background includes {strongest}, which provides a foundation for work related to {claim_focus}."
-        )
-    return f"I am interested in applying my documented background to work related to {claim_focus}."
-
-
-def _claim_focus(claim: str) -> str:
-    terms = sorted(_claim_terms(claim))
-    if not terms:
-        return "this area"
-    return ", ".join(terms[:6])
+def _build_safer_wording(evidence: list[EvidenceItem]) -> str:
+    if evidence and evidence[0].similarity > 0:
+        return evidence[0].text.rstrip(".") + "."
+    return "Omit this claim until you can provide supporting evidence."
 
 
 def _select_evidence(evidence: list[EvidenceItem], raw_indices: object) -> list[EvidenceItem]:

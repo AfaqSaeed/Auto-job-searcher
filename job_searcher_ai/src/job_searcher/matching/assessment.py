@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from job_searcher.llm.ollama_client import OllamaClient, OllamaClientError
 from job_searcher.llm.prompts import REQUIREMENT_MATCH_SYSTEM, build_requirement_match_prompt
 from job_searcher.matching.schemas import EvidenceItem, MatchStatus, RequirementAssessment
-from job_searcher.utils.text import tokenise, unique_preserve_order
+from job_searcher.utils.text import normalize_text, phrase_count, tokenise, unique_preserve_order
 
 
 DEFAULT_STRONG_THRESHOLD = 0.72
@@ -114,6 +114,13 @@ def _heuristic_assessment(
             f"(best similarity {best_score:.2f})."
         )
         confidence = min(0.85, max(0.55, best_score))
+    elif best_score < uncertain_threshold and requirement.strip() and any(
+        phrase_count(normalize_text(item.text), requirement) for item in evidence
+    ):
+        status = MatchStatus.UNCERTAIN
+        transferable = []
+        explanation = "The profile mentions this requirement. Review the excerpt to verify experience."
+        confidence = 0.35
     elif best_score >= uncertain_threshold:
         status = MatchStatus.UNCERTAIN
         transferable = _overlap_terms(requirement, evidence)

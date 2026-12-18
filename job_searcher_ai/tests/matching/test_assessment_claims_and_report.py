@@ -131,3 +131,12 @@ def test_markdown_export_contains_requirements_and_claims() -> None:
     assert "## Requirement Assessments" in markdown
     assert "## Unsupported Claims" in markdown
     assert "Safer wording:" in markdown
+
+
+def test_explicit_mention_with_low_similarity_gets_review():
+    result = assess_requirement(
+        "classification",
+        [EvidenceItem(text="Developed image classification prototypes.", source_section="work_history", similarity=0.12)],
+        None,
+    )
+    assert result.status == MatchStatus.UNCERTAIN

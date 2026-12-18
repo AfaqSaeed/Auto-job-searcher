@@ -175,7 +175,7 @@ def _dedupe_evidence(candidates: list[tuple[str, str]]) -> list[EvidenceItem]:
     result: list[EvidenceItem] = []
     for text, source_section in candidates:
         cleaned = re.sub(r"\s+", " ", text).strip()
-        key = normalize_text(cleaned)
+        key = normalize_text(cleaned).removesuffix(".")
         if not cleaned or key in seen:
             continue
         seen.add(key)

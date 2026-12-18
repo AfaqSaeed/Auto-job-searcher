@@ -1,0 +1,15 @@
+ollama:
+  enabled: false
+embeddings:
+  enabled: false
+sources:
+  toggles:
+    greenhouse: false
+    lever: false
+    ashby: false
+    manual_import: true
+  manual_files:
+    - data/manual_jobs.json
+outputs:
+  directory: outputs/demo
+  cache_directory: .cache/demo

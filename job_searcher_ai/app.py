@@ -50,7 +50,30 @@ def _claim_lines(raw_claims: str) -> list[str]:
     return claims
 
 
-config = load_config(project_root=ROOT)
+def _clear_match():
+    for key in ("match_report", "match_profile", "match_evidence"):
+        st.session_state.pop(key, None)
+
+
+def _load_example():
+    _clear_match()
+    for key, filename in (
+        ("profile_text", "sample_candidate_profile.md"),
+        ("job_text", "sample_job_description.txt"),
+        ("claims_text", "sample_claims.txt"),
+    ):
+        st.session_state[key] = (ROOT / "examples" / filename).read_text(encoding="utf-8")
+    st.session_state.job_title = ""
+    st.session_state.job_company = ""
+
+
+st.title("Explainable job matching")
+st.caption("Compare a profile with a role, inspect the evidence and check application claims.")
+offline = st.checkbox("Offline mode", value=True, on_change=_clear_match)
+config = load_config(ROOT / "config" / "demo.yaml" if offline else None, project_root=ROOT)
+if not offline and config.ollama.enabled and config.matching.use_llm:
+    st.caption(f"Model: {config.ollama.model} via {config.ollama.host}. Check privacy before sharing a profile.")
+st.button("Load fictional example", on_click=_load_example)
 client = _build_client(config)
 
 tab_match, tab_evidence, tab_claims = st.tabs(
@@ -60,11 +83,11 @@ tab_match, tab_evidence, tab_claims = st.tabs(
 with tab_match:
     left, right = st.columns(2)
     with left:
-        profile_text = st.text_area("Candidate profile text", height=420, key="profile_text")
+        profile_text = st.text_area("Candidate profile text", height=420, key="profile_text", on_change=_clear_match)
     with right:
-        job_text = st.text_area("Job description text", height=360, key="job_text")
-        title = st.text_input("Title", key="job_title")
-        company = st.text_input("Company", key="job_company")
+        job_text = st.text_area("Job description text", height=360, key="job_text", on_change=_clear_match)
+        title = st.text_input("Title", key="job_title", on_change=_clear_match)
+        company = st.text_input("Company", key="job_company", on_change=_clear_match)
 
     if st.button("Evaluate match", type="primary"):
         if not profile_text.strip() or not job_text.strip():
@@ -131,7 +154,7 @@ with tab_evidence:
                 st.write(item.text)
 
 with tab_claims:
-    raw_claims = st.text_area("Proposed application claims", height=220)
+    raw_claims = st.text_area("Proposed application claims", height=220, key="claims_text")
     if st.button("Check claims"):
         profile = st.session_state.get("match_profile")
         evidence = st.session_state.get("match_evidence")

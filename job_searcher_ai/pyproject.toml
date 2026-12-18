@@ -6,12 +6,12 @@ build-backend = "setuptools.build_meta"
 name = "job-searcher-ai"
 version = "0.1.0"
 description = "Production-minded local-AI job search assistant for personal job hunting."
-readme = "README.md"
+readme = "docs/usage.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "OpenAI Codex" }]
 dependencies = [
   "beautifulsoup4>=4.12",
+  "pandas>=2.0",
   "pydantic>=2.8",
   "PyYAML>=6.0",
   "requests>=2.32",
